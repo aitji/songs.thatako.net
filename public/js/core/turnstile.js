@@ -33,7 +33,6 @@ export function createCaptcha({ action }) {
             bodyHtml: '<p>ยืนยันว่าคุณไม่ใช่บอทสักครู่ แล้วระบบจะไปต่อให้อัตโนมัติ</p><div class="ts-box"></div>',
             actions: [{ label: "ยกเลิก", value: "cancel" }],
         })
-        if (document.activeElement && document.activeElement.blur) document.activeElement.blur()
         const box = modalBody().querySelector(".ts-box")
         let id = null
         let closed = false
@@ -51,7 +50,7 @@ export function createCaptcha({ action }) {
             sitekey: TURNSTILE_SITEKEY,
             action,
             theme: resolvedTheme(),
-            size: "normal", // fixed 300px (flexible overflowed the sheet)
+            size: box.clientWidth < 300 ? "compact" : "normal",
             language: "th",
             callback: (t) => {
                 token = t

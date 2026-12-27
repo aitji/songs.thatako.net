@@ -4,7 +4,7 @@ import { agoSpan, shortDevice, whoOf } from "../lib/text.js"
 import { watchUrl, YT_ID_RE, ytThumbnail } from "../lib/youtube.js"
 import { showToast } from "../lib/toast.js"
 import { isSpeaker } from "./player.js"
-import { songById, state } from "./state.js"
+import { state } from "./state.js"
 
 // helpers
 const ytLink = (r, cls, inner, attrs = "") => `<a class="${cls}" href="${watchUrl(r.youtubeId)}" target="_blank" rel="noopener" ${attrs}>${inner}</a>`
@@ -42,43 +42,43 @@ export function togglePreview(card, r) {
         box.hidden = false
         state.previewId = r.id
     }
-    queuePanel.querySelectorAll(".song").forEach((c) => { const rr = songById(c.dataset.id); if (rr) renderTop(c, rr) })
+    queuePanel.querySelectorAll('[data-act="preview"]').forEach((btn) => {
+        const open = btn.closest(".song").dataset.id === state.previewId
+        btn.setAttribute("aria-expanded", String(open))
+        btn.setAttribute("aria-label", open ? "ปิดตัวอย่าง" : "ดูตัวอย่าง")
+        btn.querySelector(".ov").innerHTML = previewLabel(open)
+    })
 }
 
-// queue card
-function renderTop(card, r) {
-    const open = state.previewId === r.id
-    card.querySelector(".s-top").innerHTML = `
-        <div class="s-head">
-            <button type="button" class="thumb-btn" data-act="preview" aria-label="${open ? "ปิดตัวอย่าง" : "ดูตัวอย่าง"}" aria-expanded="${open}">
-                ${thumbImg(r)}
-                <span class="ov">${icon(open ? "x" : "eye", 12)}${open ? "ปิด" : "ตัวอย่าง"}</span>
-            </button>
-            <div class="s-head-side">
-                <span>${agoSpan(r.createdAt, "plain")}</span>
-                ${r.reviewed ? `<span class="chip reviewed">${icon("check", 11)}ตรวจแล้ว</span>` : '<span class="unreviewed">ยังไม่ได้ตรวจ</span>'}
-            </div>
-        </div>
-        ${removeBtn}`
-}
+const previewLabel = (open) => open ? `${icon("x", 14)}ปิด` : `${icon("eye", 14)}ตัวอย่าง`
 
 function renderQueueCard(card, r, idx, total) {
     card.querySelector(".song-rail").innerHTML = `
         <button type="button" class="rail-btn grip" data-act="grip" aria-label="ลากเพื่อสลับลำดับ" title="ลากเพื่อสลับลำดับ">${icon("grip", 20)}</button>
         <button type="button" class="rail-btn" data-act="up" aria-label="เลื่อนขึ้น" ${idx === 0 ? "disabled" : ""}>${icon("up", 22)}</button>
         <button type="button" class="rail-btn" data-act="down" aria-label="เลื่อนลง" ${idx === total - 1 ? "disabled" : ""}>${icon("down", 22)}</button>`
-    renderTop(card, r)
-    card.querySelector(".s-rest").innerHTML = `
-        <div class="s-titleline">
-            <button type="button" class="check" data-act="review" role="checkbox" aria-checked="${r.reviewed}" aria-pressed="${r.reviewed}" aria-label="ตรวจแล้ว" title="${r.reviewed ? "ยกเลิกเครื่องหมายตรวจแล้ว" : "ทำเครื่องหมายว่าตรวจแล้ว"}">${icon("check", 16)}</button>
+    const open = state.previewId === r.id
+    card.querySelector(".s-top").innerHTML = `
+        <button type="button" class="thumb-btn" data-act="preview" aria-label="${open ? "ปิดตัวอย่าง" : "ดูตัวอย่าง"}" aria-expanded="${open}">
+            ${thumbImg(r)}
+            <span class="ov">${previewLabel(open)}</span>
+        </button>
+        <div class="song-info">
             ${titleAnchor(r)}
+            <div class="s-meta">${metaLine(r)} ${agoSpan(r.createdAt, "plain")}</div>
         </div>
-        <div class="s-meta">${metaLine(r)}</div>
-        ${r.note ? `<div>${noteStrip(r.note)}</div>` : ""}
-        <button type="button" class="btn-play" data-act="play">${icon("play", 18)}เล่นเลย</button>`
+        ${removeBtn}`
+    card.querySelector(".s-rest").innerHTML = `
+        ${noteStrip(r.note)}
+        <div class="btn-row">
+            <button type="button" class="btn small check" data-act="review" aria-pressed="${!!r.reviewed}" title="${r.reviewed ? "ยกเลิกเครื่องหมายตรวจแล้ว" : "ทำเครื่องหมายว่าตรวจแล้ว"}">
+                ${r.reviewed ? icon("okc", 16) + "ตรวจแล้ว" : icon("circle", 16) + "ยังไม่ได้ตรวจ"}
+            </button>
+            <button type="button" class="btn small btn-play" data-act="play">${icon("play", 15)}เล่นเลย</button>
+        </div>`
 }
 
-const queueSig = (r, idx, all) => JSON.stringify([r.title, r.nickname, r.note, r.reviewed, r.source, r.deviceId, r.createdAt, idx === 0, idx === all.length - 1, state.previewId === r.id])
+const queueSig = (r, idx, all) => JSON.stringify([r.title, r.nickname, r.note, r.reviewed, r.source, r.deviceId, r.createdAt, idx === 0, idx === all.length - 1])
 function makeQueueCard() {
     const el = document.createElement("article")
     el.className = "song"
@@ -87,6 +87,8 @@ function makeQueueCard() {
 }
 function reconcileQueue(items) {
     const panel = $("admin-queue")
+    const focus = panel.contains(document.activeElement) ? document.activeElement : null
+    const focusId = focus?.closest(".song")?.dataset.id
     const keep = new Set(items.map((i) => i.id))
         ;[...panel.children].forEach((c) => { if (!c.dataset.id || !keep.has(c.dataset.id)) c.remove() })
 
@@ -100,13 +102,18 @@ function reconcileQueue(items) {
 
         const expected = prev ? prev.nextElementSibling : panel.firstElementChild
         if (expected !== el) panel.insertBefore(el, expected)
+        if (r.id === focusId && focus.dataset.act && document.activeElement !== focus) {
+            const target = el.querySelector(`[data-act="${focus.dataset.act}"]`)
+            if (target?.disabled) el.querySelector(".rail-btn:not(.grip):enabled")?.focus()
+            else target?.focus()
+        }
         prev = el
     })
     if (state.previewId && !keep.has(state.previewId)) state.previewId = null
 }
 export function renderQueue(queue) {
     if (queue.length === 0) {
-        $("admin-queue").innerHTML = '<p class="empty-hint">คิวว่าง รอคำขอจากนักเรียน หรือกด "เพิ่มเพลง"</p>'
+        $("admin-queue").innerHTML = `<p class="empty-hint">${icon("queue", 32)}<strong>คิวเพลงยังว่างอยู่</strong>รอคำขอจากนักเรียน หรือกด “เพิ่มเพลง”</p>`
         state.previewId = null
     } else reconcileQueue(queue)
 }
@@ -119,8 +126,8 @@ export function renderOnAir(r) {
     if (!r) {
         const auto = state.snap && state.snap.session.autoplay
         return el.innerHTML = `
-<div class="onair-head"><span>กำลังเปิดอยู่</span></div>
-<div class="onair-idle-text">ยังไม่มีเพลงกำลังเปิด<br>${auto ? "เมื่อมีเพลงในคิว ระบบจะดึงเพลงแรกมาเปิดให้เอง" : 'เลือกเพลงจากคิวแล้วกด "เล่นเลย"'}</div>`
+<div class="onair-head">ยังไม่มีเพลงกำลังเปิด</div>
+<div class="onair-idle-text">${auto ? "เมื่อมีเพลงในคิว ระบบจะดึงเพลงแรกมาเปิดให้เอง" : 'เลือกเพลงจากคิวแล้วกด "เล่นเลย"'}</div>`
     }
 
     el.innerHTML = `
@@ -128,9 +135,11 @@ export function renderOnAir(r) {
 ${removeBtn}
 <div class="onair-song">
     ${ytLink(r, "thumb-link", `<img class="thumb" src="${esc(ytThumbnail(r.youtubeId))}" alt="" />`, OPEN_LABEL)}
-    <div class="onair-text">${ytLink(r, "onair-title", esc(r.title || r.youtubeId))}</div>
+    <div class="onair-text">
+        ${ytLink(r, "onair-title", esc(r.title || r.youtubeId))}
+        <div class="onair-meta s-meta">${metaLine(r)}</div>
+    </div>
 </div>
-<div class="onair-meta s-meta">${metaLine(r)}</div>
 ${noteStrip(r.note)}
 <div class="onair-actions">
     <button type="button" class="btn done" data-act="played">${icon("check", 18)}เล่นจบแล้ว</button>
@@ -143,12 +152,13 @@ ${ytLink(r, "link-btn onair-open", `${icon("external", 15)}เปิดใน Yo
 export const playedCard = (r) => `
 <article class="song no-rail" data-id="${esc(r.id)}">
     <div class="song-main">
-        <div class="s-head">
+        <div class="s-top">
             ${ytLink(r, "thumb-btn", thumbImg(r), OPEN_LABEL)}
-            <div class="s-head-side"><span>${r.playedAt ? agoSpan(r.playedAt, "played") : ""}</span></div>
+            <div class="song-info">
+                ${titleAnchor(r)}
+                <div class="s-meta">${metaLine(r)} ${r.playedAt ? agoSpan(r.playedAt, "played") : ""}</div>
+            </div>
         </div>
-        <div class="s-titleline">${titleAnchor(r)}</div>
-        <div class="s-meta">${metaLine(r)}</div>
         ${noteStrip(r.note)}
         <div class="btn-row">
             <button type="button" class="btn small" data-act="replay">${icon("play", 14)}เปิดอีกครั้ง</button>

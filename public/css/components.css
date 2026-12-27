@@ -104,40 +104,29 @@
     margin-top: 2px;
 }
 
+.url-preview>div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
 .queue-warning {
     background: var(--note-bg);
-    border-top: 1px solid var(--note-line);
-    border-bottom: 1px solid var(--note-line);
+    border: 1px solid var(--note-line);
     color: var(--note-text);
-    padding: 10px 16px;
+    padding: 10px 14px;
     font-size: .85rem;
-    font-weight: 500;
-    margin-bottom: 8px;
+    border-radius: var(--r-ctl);
 }
 
-@media (min-width: 600px) {
-    .queue-warning {
-        border: 1px solid var(--note-line);
-        border-radius: var(--r-ctl);
-        margin-bottom: 12px;
-    }
-}
-
-/*on air card*/
+/*on air*/
 .onair {
     background: var(--oa-bg);
     color: #fff;
-    padding: 16px;
-    margin-bottom: 8px;
+    padding: var(--inset);
+    border-radius: var(--r-panel);
     position: relative;
     min-width: 0;
-}
-
-@media (min-width: 600px) {
-    .onair {
-        border-radius: var(--r-panel);
-        margin-bottom: 12px;
-    }
+    overflow-wrap: anywhere;
 }
 
 .onair-head {
@@ -151,7 +140,19 @@
 }
 
 .onair.idle {
-    background: var(--oa-idle);
+    background: var(--oa-idle) url("../img/record.svg") no-repeat right center;
+    background-size: min(31%, 152px) auto;
+    padding-right: min(33%, 164px);
+    min-height: 120px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.onair.idle .onair-head {
+    font-size: 1.08rem;
+    color: #fff;
+    margin-bottom: 4px;
 }
 
 .eq {
@@ -204,8 +205,8 @@
 
 .onair-song {
     display: flex;
-    gap: 12px;
-    align-items: flex-start;
+    gap: 14px;
+    align-items: center;
 }
 
 .onair-song img.thumb {
@@ -214,8 +215,8 @@
 
 .onair-title {
     font-weight: 600;
-    font-size: 1rem;
-    line-height: 1.35;
+    font-size: 1.08rem;
+    line-height: 1.45;
     color: #fff;
     text-decoration: none;
     display: block;
@@ -270,12 +271,12 @@ a.onair-title:hover {
 }
 
 .onair .btn.done {
-    background: var(--green);
-    border-color: var(--green);
+    background: var(--green-strong);
+    border-color: var(--green-strong);
 }
 
 .onair .btn.done:hover:not(:disabled) {
-    background: var(--green-strong);
+    background: #055f49;
 }
 
 .onair .s-meta,
@@ -352,19 +353,10 @@ a.title-link:hover {
 }
 
 .info-tip {
-    display: flex;
-    align-items: flex-start;
-    gap: 6px;
-    margin-top: -5px;
-    margin-bottom: 10px;
     color: var(--muted);
-    font-size: 12px;
-    line-height: 1.5
-}
-
-.info-tip svg {
-    flex-shrink: 0;
-    margin-top: 1px
+    font-size: .83rem;
+    margin-top: 8px;
+    line-height: 1.6;
 }
 
 /*chips / note*/
@@ -442,52 +434,63 @@ button.chip.dev {
     overflow-wrap: anywhere;
 }
 
-/*indent helper*/
-dt {
-    font-weight: 700;
-    color: var(--muted);
-    margin-top: 0.75rem;
+.modal-body dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 8px 16px;
+    margin: 16px 0 0;
 }
 
-dd {
-    margin: 0 0 0;
-    padding: 0;
-    text-indent: 1.25rem;
-    color: var(--color-text-2);
+.modal-body dt {
+    font-weight: 500;
+    color: var(--text);
 }
 
-/*seg tabs*/
+.modal-body dd {
+    margin: 0;
+}
+
+.queue-panel {
+    padding-block: 0 8px;
+}
+
 .seg {
     display: flex;
-    gap: 2px;
-    padding: 3px;
-    background: var(--bg);
-    border-radius: var(--r-ctl);
-    margin-bottom: 4px;
+    border-bottom: 1px solid var(--line);
+    gap: 24px;
+    margin-bottom: 6px;
 }
 
 .seg button {
-    flex: 1;
     border: 0;
     background: transparent;
-    padding: 8px 6px;
-    border-radius: 8px;
-    font-size: .86rem;
-    font-weight: 600;
+    padding: 16px 2px 13px;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -1px;
+    font-size: 1rem;
+    font-weight: 500;
     color: var(--muted);
 }
 
+.seg button:hover,
 .seg button[aria-selected="true"] {
-    background: var(--surface);
     color: var(--text);
-    box-shadow: var(--shadow-sm);
+}
+
+.seg button[aria-selected="true"] {
+    border-color: var(--red);
+    font-weight: 600;
 }
 
 .seg .n {
-    font-weight: 500;
-    color: var(--faint);
-    margin-left: 4px;
+    font-size: .86rem;
+    color: var(--muted);
+    margin-left: 8px;
     font-variant-numeric: tabular-nums;
+}
+
+.queue-panel .empty-hint {
+    padding-block: 36px;
 }
 
 /*rows (public lists)*/
@@ -502,15 +505,15 @@ dd {
 
 .row.mine {
     background: var(--red-tint);
-    margin: 0 -16px;
-    padding: 12px 16px;
+    margin: 0 calc(-1 * var(--inset));
+    padding: 12px var(--inset);
     border-top-color: transparent;
 }
 
 .row.is-new {
     animation: flash 2.2s ease-out 1;
-    margin: 0 -16px;
-    padding: 12px 16px;
+    margin: 0 calc(-1 * var(--inset));
+    padding: 12px var(--inset);
 }
 
 @keyframes flash {
@@ -526,7 +529,7 @@ dd {
 .row-main {
     display: flex;
     gap: 10px;
-    align-items: flex-start;
+    align-items: center;
 }
 
 .row .idx {
@@ -546,9 +549,9 @@ dd {
 }
 
 .row-title {
-    font-size: .9rem;
+    font-size: .95rem;
     font-weight: 500;
-    line-height: 1.35;
+    line-height: 1.45;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     line-clamp: 2;
@@ -622,6 +625,7 @@ dd {
 }
 
 .row .status-line2 {
+    overflow-wrap: anywhere;
     font-size: .8rem;
     color: var(--muted);
     margin-top: 6px;
@@ -669,4 +673,29 @@ dd {
 .device-id-row .chip {
     cursor: text;
     user-select: all;
+}
+@media (max-width: 479px) {
+    .onair-song img.thumb {
+        width: 84px;
+    }
+
+    .row-main {
+        gap: 8px;
+    }
+
+    .row-main img.thumb {
+        width: 68px;
+    }
+
+    .row .idx {
+        width: 14px;
+    }
+
+    .seg {
+        gap: 18px;
+    }
+
+    .seg button {
+        font-size: .94rem;
+    }
 }

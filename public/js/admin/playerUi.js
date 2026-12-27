@@ -86,7 +86,7 @@ function paint() {
     if (mine) { dotCls += " on"; t = "เครื่องนี้คือลำโพง"; s = LABEL; roleLabel = "เลิกเป็นลำโพง" }
     else if (pb && pb.playerId && online) { dotCls += " on"; t = `ลำโพง: ${pb.playerLabel || "เครื่องอื่น"}`; s = "ควบคุมจากเครื่องนี้ได้"; roleLabel = "ย้ายมาที่เครื่องนี้" }
     else if (pb && pb.playerId) { dotCls += " off"; t = "ลำโพงขาดการเชื่อมต่อ"; s = pb.playerLabel || ""; roleLabel = "ใช้เครื่องนี้เป็นลำโพง"; rolePrimary = true }
-    else { t = "ยังไม่มีเครื่องเปิดเพลง"; s = "เปิดหน้านี้บนคอมที่ต่อลำโพง แล้วกดปุ่ม"; roleLabel = "ใช้เครื่องนี้เป็นลำโพง"; rolePrimary = true }
+    else { t = "ยังไม่มีเครื่องเปิดเพลง"; s = "เลือกเครื่องที่ต่อลำโพงโรงเรียน"; roleLabel = "ใช้เครื่องนี้เป็นลำโพง"; rolePrimary = true }
     if (dot.className !== dotCls) dot.className = dotCls
     setText(title, t); setText(sub, s); setText(role, roleLabel)
     role.classList.toggle("primary", rolePrimary)
@@ -97,9 +97,10 @@ function paint() {
     q('[data-pl="unlock"]').hidden = !(mine && pl.needsGesture)
 
     // transport
-    const playing = !pl.needsGesture && ["playing", "buffering", "loading"].includes(held("status", v.status)) && v.status !== "idle"
+    const playing = canCmd && !pl.needsGesture && ["playing", "buffering", "loading"].includes(held("status", v.status)) && v.status !== "idle"
     const toggle = q('[data-pl="toggle"]')
     setHtml(toggle, icon(playing ? "pause" : "play", 26))
+    toggle.setAttribute("aria-label", playing ? "หยุดเพลง" : "เล่นเพลง")
     setDis(toggle, !canCmd)
     setDis(q('[data-pl="back"]'), !canCmd)
     setDis(q('[data-pl="fwd"]'), !canCmd)
@@ -108,6 +109,7 @@ function paint() {
     const prev = q('[data-pl="prev"]')
     setDis(prev, !restart && !(pl.snap && pl.snap.played.length))
     prev.title = restart ? "เริ่มเพลงนี้ใหม่" : "เพลงก่อนหน้า"
+    prev.setAttribute("aria-label", prev.title)
 
     // seek
     const seek = q('[data-pl="seek"]')
@@ -119,6 +121,7 @@ function paint() {
         setText(q('[data-r="cur"]'), fmt(pos))
     }
     setText(q('[data-r="dur"]'), v.durMs ? fmt(v.durMs) : "-:--")
+    seek.setAttribute("aria-valuetext", fmt(Number(seek.value)))
     setPct(seek)
 
     // volume
@@ -129,13 +132,16 @@ function paint() {
     if (document.activeElement !== vol) vol.value = String(held("vol", v.vol))
     setPct(vol)
     setText(q('[data-r="vol"]'), muted ? "ปิดเสียง" : String(vol.value))
+    q('[data-pl="mute"]').setAttribute("aria-label", muted ? "เปิดเสียง" : "ปิดเสียง")
     setHtml(q('[data-pl="mute"]'), icon(muted ? "volumeOff" : "volume", 18))
+    // Keep next/previous available even before a speaker is assigned.
+    q(".pl-ctl").hidden = !canCmd && !mine && prev.disabled && q('[data-pl="next"]').disabled
     q(".pl-ctl").classList.toggle("off", !canCmd)
 
     // note
     let note = ""
     if (pb && pb.needsGesture && !mine) note = "เครื่องลำโพงรอให้แตะหน้าจอ 1 ครั้งเพื่อเริ่มเสียง"
-    else if (!hasNp) note = "ยังไม่มีเพลงที่กำลังเปิด"
+    else if (!hasNp) note = ""
     else if (!canCmd) note = "ยังไม่มีลำโพงออนไลน์ จึงสั่งเล่น/หยุดไม่ได้"
     else if (pb && pb.lastAction && ACTION_TEXT[pb.lastAction.what]) {
         const a = pb.lastAction
@@ -183,6 +189,7 @@ function onInput(e) {
     if (r.dataset.pl === "seek") {
         dragging = true
         setText(q('[data-r="cur"]'), fmt(Number(r.value)))
+        r.setAttribute("aria-valuetext", fmt(Number(r.value)))
         setPct(r)
     } else if (r.dataset.pl === "vol") {
         const val = Number(r.value)

@@ -19,10 +19,16 @@ function onKeydown(e) {
     if (e.key !== "Tab") return
     const box = ensureRoot().querySelector(".modal-box")
     if (!box) return
-    const items = [...box.querySelectorAll("button, a[href], input, textarea")].filter((el) => !el.disabled && el.offsetParent !== null)
+    const items = [
+        ...box.querySelectorAll("button, a[href], input, textarea, iframe")
+    ].filter((el) =>
+        !el.disabled &&
+        el.offsetParent !== null &&
+        (el.type !== "radio" || el.checked)
+    )
     if (!items.length) return
     const first = items[0], last = items[items.length - 1]
-    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === box)) { e.preventDefault(); last.focus() }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
 }
 
@@ -84,14 +90,14 @@ const btnHtml = (a, i, kind) => a.href
 export function openModal({ title, headerHtml = "", bodyHtml, bodyText = "", fields = [], actions = [], secondary = [], onChange = null }) {
     const body = bodyHtml ?? bodyText
     return new Promise((resolve) => {
-        if (pendingResolve) pendingResolve(null)
+        if (pendingResolve) closeModal(null)
         pendingResolve = resolve
         lastFocus = document.activeElement
         const el = ensureRoot()
 
         el.innerHTML = `
         <div class="modal-backdrop">
-            <div class="modal-box" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+            <div class="modal-box" tabindex="-1" role="dialog" aria-modal="true" aria-label="${esc(title)}">
                 <div class="modal-grabber" aria-hidden="true"></div>
                 <div class="modal-title">${esc(title)}</div>
                 ${headerHtml ? `<div class="modal-header">${headerHtml}</div>` : ""}
@@ -104,12 +110,14 @@ export function openModal({ title, headerHtml = "", bodyHtml, bodyText = "", fie
         document.body.classList.add("modal-open")
         document.addEventListener("keydown", onKeydown)
 
-        bindFields(el, fields)
+        const box = el.querySelector(".modal-box")
+        bindFields(box, fields)
+        box.focus({ preventScroll: true })
         const backdrop = el.querySelector(".modal-backdrop")
         backdrop.addEventListener("click", (e) => {
             if (e.target === backdrop) closeModal(null)
         })
-        bindSheetDrag(el.querySelector(".modal-box"))
+        bindSheetDrag(box)
         if (onChange) backdrop.addEventListener("change", () => onChange(readValues(el, fields))) // live (theme picker)
 
         const wire = (list, kind) => list.forEach((a, i) => {

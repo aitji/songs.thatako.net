@@ -62,3 +62,7 @@ export function connectEvents(onState, hooks = {}, query = {}) {
     }
     return close
 }
+
+export function showConnectionWarning(visible) {
+    document.querySelector(".connection-warning").hidden = !visible
+}

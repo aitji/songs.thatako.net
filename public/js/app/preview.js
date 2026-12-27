@@ -38,7 +38,7 @@ export function createPreview(el, { onResolved }) {
             if (cur.id !== id) return
             cur.status = meta.missing ? "missing" : "ok"
             el.querySelector(".pv-title").textContent = meta.missing ? "ไม่พบวิดีโอนี้" : (meta.title || "ลิงก์ถูกต้อง")
-            el.querySelector(".pv-sub").textContent = meta.missing ? "วิดีโอถูกลบหรือเป็นส่วนตัว ลองเพลงอื่นนะ" : 'ถ้าใช่เพลงนี้ กด "ขอเพลง" ได้เลย'
+            el.querySelector(".pv-sub").textContent = meta.missing ? "วิดีโอถูกลบหรือเป็นส่วนตัว ลองเพลงอื่นนะ" : 'ตรวจสอบว่าใช่เพลงที่ต้องการ'
             onResolved(id)
         })
     }
@@ -47,7 +47,6 @@ export function createPreview(el, { onResolved }) {
         show,
         clear,
         isMissing: (id) => cur.id === id && cur.status === "missing",
-        isReady: (id) => cur.id === id && cur.status === "ok",
         hideSub(hidden) { const sub = el.querySelector(".pv-sub"); if (sub) sub.hidden = hidden },
     }
 }

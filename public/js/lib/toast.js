@@ -13,7 +13,10 @@ export function showToast(message, type = "default") {
     const el = document.createElement("div")
     el.className = `toast${type === "error" ? " toast-error" : ""}`
     el.textContent = message
-    ensureRoot().appendChild(el)
+
+    const container = ensureRoot()
+    if (container.childElementCount >= 2) container.firstElementChild.remove()
+    container.appendChild(el)
 
     requestAnimationFrame(() => el.classList.add("show"))
     setTimeout(() => {

@@ -1,9 +1,9 @@
 import { $, spinnerHtml } from "../lib/dom.js"
 import { api } from "../core/api.js"
 import { createCaptcha } from "../core/turnstile.js"
-import { showToast } from "../lib/toast.js"
 
 const LOGIN_ERR = {
+    invalid_password: "รหัสผ่านไม่ถูกต้อง ลองอีกครั้ง",
     too_many_attempts: "ลองรหัสผ่านผิดหลายครั้งเกินไป กรุณารอสักครู่",
     captcha_required: "รอระบบตรวจสอบความปลอดภัยสักครู่ แล้วลองใหม่",
     captcha_failed: "ตรวจสอบความปลอดภัยไม่ผ่าน ลองอีกครั้งนะ",
@@ -14,6 +14,7 @@ export function initAuth({ onAuthed }) {
     const form = $("login-form")
     const pass = $("password-input")
     const btn = $("login-btn")
+    const error = $("login-error")
     const label = $("login-btn-label")
     const captcha = createCaptcha({ action: "login" })
     let busy = false
@@ -23,6 +24,13 @@ export function initAuth({ onAuthed }) {
         pass.focus()
     }
 
+    const clearError = () => {
+        error.textContent = ""
+        pass.classList.remove("is-error")
+        pass.removeAttribute("aria-invalid")
+    }
+    pass.addEventListener("input", clearError)
+
     form.addEventListener("submit", async (e) => {
         e.preventDefault()
         if (busy || !pass.value) return
@@ -30,7 +38,7 @@ export function initAuth({ onAuthed }) {
         const token = await captcha.ensure()
         if (!token) return // closed -> idle
 
-        pass.classList.remove("is-error")
+        clearError()
         busy = true
         pass.disabled = true
         btn.disabled = true
@@ -40,9 +48,12 @@ export function initAuth({ onAuthed }) {
             await api.post("/api/admin/login", { password: pass.value, turnstileToken: token })
             onAuthed()
         } catch (err) {
-            pass.classList.add("is-error")
-            pass.value = ""
-            showToast(LOGIN_ERR[err.code] || "รหัสผ่านไม่ถูกต้อง", "error")
+            if (err.code === "invalid_password") {
+                pass.classList.add("is-error")
+                pass.setAttribute("aria-invalid", "true")
+                pass.value = ""
+            }
+            error.textContent = LOGIN_ERR[err.code] || "เข้าสู่ระบบไม่สำเร็จ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
         } finally {
             captcha.reset()
             busy = false

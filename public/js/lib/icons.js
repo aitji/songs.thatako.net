@@ -1,6 +1,11 @@
 const PATHS = {
+    broadcast: '<path d="M4 6a9 9 0 0 0 0 12M20 6a9 9 0 0 1 0 12M7 9a5 5 0 0 0 0 6M17 9a5 5 0 0 1 0 6M13.5 14V5l3 1.5"/><circle cx="11.6" cy="14.5" r="2" fill="currentColor"/>',
+    video: '<rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/>',
+    send: '<path d="m3 10 18-7-7 18-3-8zM11 13 21 3"/>',
+    queue: '<path d="M3 5h16M3 10h9M3 15h5M18 18V9l4 1"/><circle cx="15.5" cy="18" r="2.5"/>',
     play: '<path d="M7 4.500v15l12.500-7.500z" fill="currentColor" stroke-width="1.500"/>',
     eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    circle: '<circle cx="12" cy="12" r="9"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
     up: '<path d="M6 15l6-6 6 6"/>',

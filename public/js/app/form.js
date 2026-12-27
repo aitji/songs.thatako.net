@@ -8,7 +8,6 @@ import { createPreview } from "./preview.js"
 import { ERROR_MESSAGES, FORM_FAIL } from "./messages.js"
 import { capOf, capReached, duplicateOf, state, usedQuota } from "./state.js"
 
-const URL_HINT = "คัดลอกลิงก์จากปุ่มแชร์ของเพลงในยูทูบ แล้ววางที่นี่"
 const FORM_ERR_FIELD = ["duplicate_song", "invalid_youtube_url"]
 
 export function initForm({ onSent }) {
@@ -22,26 +21,18 @@ export function initForm({ onSent }) {
     const formStatus = $("form-status")
     const capNote = $("cap-note")
     let busy = false
-    let dismissed = false
-    let lastId = null
 
     const captcha = createCaptcha({ action: "request" })
-    const preview = createPreview($("url-preview"), { onResolved: (id) => { field.render(); refresh(); autoChallenge(id) } })
+    const preview = createPreview($("url-preview"), { onResolved: () => { field.render(); refresh() } })
     const field = createUrlField({
         input: urlInput,
         msg: $("url-msg"),
-        hint: URL_HINT,
         verdict: (p) => duplicateOf(p.id) || (preview.isMissing(p.id) ? "ไม่พบวิดีโอนี้ ลองเพลงอื่นนะ" : null),
         onRender: (p) => {
             if (p.kind === "ok") { preview.show(p.id); preview.hideSub(!!duplicateOf(p.id)) }
             else preview.clear()
         },
-        onChange: (p) => {
-            const id = p.kind === "ok" ? p.id : null
-            if (id !== lastId) { lastId = id; dismissed = false }
-            refresh()
-            autoChallenge(id)
-        },
+        onChange: refresh,
     })
 
     nickInput.value = store.get(KEYS.nick) || ""
@@ -51,6 +42,7 @@ export function initForm({ onSent }) {
 
     function block() {
         if (busy) return "busy"
+        if (!state.snapshot) return "loading"
         if (!state.open) return "closed"
         if (capReached()) return "cap"
         const p = field.parsed()
@@ -61,14 +53,7 @@ export function initForm({ onSent }) {
         return null
     }
 
-    function autoChallenge(id) {
-        if (dismissed || !id || block() !== "captcha") return
-        if (!preview.isReady(id)) return
-        if ($("panel-request").hidden || document.body.classList.contains("modal-open")) return
-        captcha.ensure().then((t) => { if (!t) dismissed = true })
-    }
-
-    const LABEL = { closed: "ปิดรับคำขอแล้ว", cap: "ครบโควตาแล้ว" }
+    const LABEL = { loading: "กำลังโหลด…", closed: "ปิดรับคำขอ", cap: "ครบโควตาแล้ว" }
     function refresh() {
         const b = block()
         const hard = b === "captcha" ? null : b
@@ -77,13 +62,17 @@ export function initForm({ onSent }) {
 
         const cap = capOf()
         if (cap === null) capNote.textContent = ""
-        else if (capReached()) capNote.innerHTML = `<span class="full">คุณขอครบ ${cap} เพลงแล้ว ลบเพลงที่ยังรอคิวที่แท็บ "ของฉัน" เพื่อขอเพลงใหม่</span>`
-        else capNote.textContent = `ขอได้ไม่เกิน ${cap} เพลงต่อคน (ใช้ไป ${usedQuota()}/${cap})`
+        else if (!state.open) capNote.textContent = `โควตาวันนี้ ใช้ไป ${usedQuota()} จาก ${cap} เพลง`
+        else if (capReached()) {
+            const canRemove = cap > 0 && state.mine.some((r) => r.status === "queued" && !r.quotaExempt)
+            capNote.innerHTML = `<span class="full">ใช้โควตาครบแล้ว${canRemove ? ' ลบเพลงที่รอคิวใน “ของฉัน” เพื่อขอเพลงใหม่' : ""}</span>`
+        } else capNote.textContent = `วันนี้ขอได้อีก ${cap - usedQuota()} จาก ${cap} เพลง`
     }
 
     function setBusy(on) {
         busy = on
         urlInput.disabled = on; nickInput.disabled = on; noteInput.disabled = on
+        pasteBtn.disabled = on; noteToggle.disabled = on
         if (on) submitLabel.innerHTML = spinnerHtml("กำลังส่งคำขอ...")
         refresh()
     }
@@ -101,7 +90,7 @@ export function initForm({ onSent }) {
     noteToggle.addEventListener("click", () => {
         const open = noteWrap.hidden
         toggleWrap(noteToggle, noteWrap, open)
-        if (open) noteInput.focus({ preventScroll: true })
+        if (open) noteInput.focus()
     })
 
     // send
@@ -118,7 +107,7 @@ export function initForm({ onSent }) {
         if (b !== null && b !== "captcha") return
 
         const t = await captcha.ensure()
-        if (!t) return dismissed = true
+        if (!t) return
         if (block() !== null) return
 
         const nickname = nickInput.value.trim()
@@ -146,10 +135,10 @@ export function initForm({ onSent }) {
             showToast(message, "error")
         } finally {
             captcha.reset() // single use
-            dismissed = false
             setBusy(false)
         }
     })
 
+    refresh()
     return { refresh() { field.render(); refresh() } }
 }

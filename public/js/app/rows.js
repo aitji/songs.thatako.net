@@ -49,7 +49,8 @@ export const playedRow = (p) => `
 export const nowPlayingHtml = (np) => `
     <div class="onair-song">${thumbLink(np)}<div style="min-width:0">
         <a class="yt-link onair-title" ${ytAttrs(np)}>${esc(np.title || np.youtubeId)}</a>
-    </div></div><div class="onair-meta">${esc(whoOf(np))} ${agoSpan(np.createdAt)}</div>`
+        <div class="onair-meta">${esc(whoOf(np))} · ${agoSpan(np.createdAt)}</div>
+    </div></div>`
 
 export const mineRow = (r) => {
     const bits = [`<span class="status-badge st-${r.status}">${STATUS_LABEL[r.status] || r.status}</span>`]

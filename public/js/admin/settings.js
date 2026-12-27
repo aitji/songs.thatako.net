@@ -67,8 +67,22 @@ export function initSettings() {
         $("settings-save-label").innerHTML = busy ? spinnerHtml("กำลังบันทึก...") : SAVE_LABEL
     }
 
-        ;[capInput, openTime, closeTime].forEach((el) => el.addEventListener("input", () => { state.settingsDirty = true }))
-
+    const fields = [capInput, openTime, closeTime]
+    const clearMessage = () => {
+        fields.forEach((el) => el.removeAttribute("aria-invalid"))
+        msgEl.textContent = ""
+        msgEl.className = "field-msg"
+    }
+    const invalid = (el, message) => {
+        el.setAttribute("aria-invalid", "true")
+        msgEl.className = "field-msg err"
+        msgEl.textContent = message
+        el.focus()
+    }
+    fields.forEach((el) => el.addEventListener("input", () => {
+        state.settingsDirty = true
+        clearMessage()
+    }))
 
     const bindToggle = (el, key, onMsg, offMsg) => el.addEventListener("change", async () => {
         const ok = await act(() => post("/api/admin/settings", { [key]: el.checked }), "เปลี่ยนการตั้งค่าไม่สำเร็จ")
@@ -79,16 +93,23 @@ export function initSettings() {
     bindToggle(autoToggle, "autoplay", "เปิดเล่นเพลงถัดไปอัตโนมัติ", "ปิดเล่นอัตโนมัติ")
 
     saveBtn.addEventListener("click", async () => {
-        const cap = parseInt(capInput.value, 10)
-        const patch = {}
-        if (!Number.isNaN(cap)) patch.requestCap = cap
-        if (openTime.value) patch.openAt = bangkokTimeToEpochToday(openTime.value)
-        if (closeTime.value) patch.closeAt = bangkokTimeToEpochToday(closeTime.value)
-
+        clearMessage()
+        const cap = capInput.value.trim()
+        if (!/^\d+$/.test(cap) || Number(cap) > 20) return invalid(capInput, "ใส่จำนวนเต็มตั้งแต่ 0 ถึง 20 เพลง")
+        if (!openTime.value) return invalid(openTime, "ระบุเวลาเปิดรับคำขอ")
+        if (!closeTime.value) return invalid(closeTime, "ระบุเวลาปิดรับคำขอ")
+        const patch = {
+            requestCap: Number(cap),
+            openAt: bangkokTimeToEpochToday(openTime.value),
+            closeAt: bangkokTimeToEpochToday(closeTime.value),
+        }
         setBusy(true)
-        msgEl.textContent = "กำลังบันทึก..."
         const ok = await act(() => post("/api/admin/settings", patch), "บันทึกการตั้งค่าไม่สำเร็จ ลองอีกครั้ง")
-        if (ok !== undefined) { state.settingsDirty = false; msgEl.textContent = "บันทึกแล้ว"; showToast("บันทึกการตั้งค่าแล้ว") }
+        if (ok !== undefined) {
+            state.settingsDirty = false
+            msgEl.className = "field-msg ok"
+            msgEl.textContent = "บันทึกการตั้งค่าแล้ว"
+        }
         setBusy(false)
     })
 
@@ -97,6 +118,7 @@ export function initSettings() {
         const done = await act(() => post("/api/admin/settings/reset"), "รีเซ็ตไม่สำเร็จ ลองอีกครั้ง")
         if (done === undefined) return
         state.settingsDirty = false
+        clearMessage()
         applySettingsInputs(state.snap, true)
         showToast("รีเซ็ตการตั้งค่าเรียบร้อยแล้ว")
     })

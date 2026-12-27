@@ -1,6 +1,7 @@
 import { $, esc } from "../lib/dom.js"
+import { icon } from "../lib/icons.js"
 import { computeLiveStatus } from "../core/time.js"
-import { capOf, myIds, queuePos, state, usedQuota } from "./state.js"
+import { capOf, capReached, myIds, queuePos, state, usedQuota } from "./state.js"
 import { mineRow, nowPlayingHtml, playedRow, queueRow } from "./rows.js"
 import { shortDevice } from "../lib/text.js"
 
@@ -15,6 +16,8 @@ export function renderLiveStatus() {
     el.className = `status-pill ${s.open ? "is-open" : "is-closed"}`
     el.innerHTML = `<span class="status-dot"></span><span>${esc(s.label)}</span>`
     state.open = s.open
+    const prompt = $("queue-prompt")
+    if (prompt) prompt.hidden = !s.open || capReached()
 }
 
 function renderContext() {
@@ -43,17 +46,18 @@ export function renderSnapshot() {
 
     $("onair").classList.toggle("idle", !np)
     $("onair-eq").hidden = !np
+    $("onair-label").textContent = np ? "กำลังเปิดอยู่" : "ยังไม่มีเพลงกำลังเปิด"
     $("now-playing").innerHTML = np
         ? nowPlayingHtml(np)
-        : '<div class="onair-idle-text">ยังไม่มีเพลงกำลังเปิด เมื่อ PR เริ่มเปิดจะแสดงที่นี่</div>'
+        : '<div class="onair-idle-text">เมื่อ PR เปิดเพลง ชื่อเพลงจะแสดงที่นี่</div>'
 
-    $("seg-queue-n").textContent = snap.queue.length || ""
-    $("seg-played-n").textContent = snap.played.length || ""
+    $("seg-queue-n").textContent = snap.queue.length
+    $("seg-played-n").textContent = snap.played.length
     $("queue-list").innerHTML = snap.queue.length
         ? snap.queue.map((q, i) => queueRow(q, i, mine.has(q.id))).join("")
-        : '<p class="empty-hint">คิวว่างอยู่ ขอเพลงแรกได้เลย</p>'
+        : `<p class="empty-hint">${icon("queue", 32)}<strong>คิวเพลงยังว่างอยู่</strong><span id="queue-prompt"${state.open && !capReached() ? "" : " hidden"}>ขอเพลงแรกได้เลย</span></p>`
     $("recent-played-list").innerHTML = snap.played.length
-        ? snap.played.slice(0, 10).map(playedRow).join("")
+        ? snap.played.map(playedRow).join("")
         : '<p class="empty-hint">ยังไม่มีเพลงที่เปิดแล้ว</p>'
 
     const warn = $("queue-warning")

@@ -23,6 +23,7 @@ export function createUrlField({ input, msg, hint = "", verdict = () => null, on
             input.classList.add("is-error")
             say("err", "alert", p.reason)
         } else say("", "", p.kind === "pending" ? "" : hint)
+        input.setAttribute("aria-invalid", String(input.classList.contains("is-error")))
         onRender(p, v)
     }
 
@@ -46,6 +47,6 @@ export function createUrlField({ input, msg, hint = "", verdict = () => null, on
         render: () => render(),
         refresh: (immediate = true) => update(immediate),
         clear() { input.value = ""; parsed = { kind: "empty" }; clearTimeout(timer); render() },
-        fail(text) { input.classList.add("is-error"); say("err", "alert", text) },
+        fail(text) { input.setAttribute("aria-invalid", "true"); input.classList.remove("is-ok"); input.classList.add("is-error"); say("err", "alert", text) },
     }
 }

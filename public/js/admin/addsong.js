@@ -5,6 +5,7 @@ import { createUrlField } from "../lib/urlfield.js"
 import { state } from "./state.js"
 
 let field = null
+let busy = false
 const isDupe = (p) => {
     const s = state.snap
     return !!s && [s.nowPlaying, ...s.queue, ...s.played].some((r) => r && r.youtubeId === p.id)
@@ -13,7 +14,7 @@ const isDupe = (p) => {
 export const refreshAdd = () => { if (field) { field.render(); syncBtn() } }
 function syncBtn() {
     const p = field.parsed()
-    $("add-song-btn").disabled = p.kind !== "ok" || isDupe(p)
+    $("add-song-btn").disabled = busy || p.kind !== "ok" || isDupe(p)
 }
 
 // pr: add song via link
@@ -35,13 +36,14 @@ export function initAddSong() {
     toggle.addEventListener("click", () => {
         const open = wrap.hidden
         toggleWrap(toggle, wrap, open)
-        if (open) url.focus({ preventScroll: true })
+        if (open) url.focus()
     })
 
     $("add-song-form").addEventListener("submit", async (e) => {
         e.preventDefault()
         if (btn.disabled) return
-        btn.disabled = true
+        busy = true
+        btn.disabled = url.disabled = nick.disabled = true
         label.innerHTML = spinnerHtml("กำลังเพิ่ม...")
         try {
             await api.post("/api/admin/queue/add", { youtubeUrl: field.parsed().url, nickname: nick.value.trim() || null })
@@ -51,6 +53,8 @@ export function initAddSong() {
         } catch (err) {
             showToast(err.code === "duplicate_song" ? "เพลงนี้อยู่ในคิวแล้ว" : "เพิ่มเพลงไม่สำเร็จ", "error")
         }
+        busy = false
+        url.disabled = nick.disabled = false
         label.textContent = "เพิ่มเข้าคิว"
         syncBtn()
     })
