@@ -6,6 +6,7 @@
         "dev": "node scripts/dev.mjs",
         "dev:lan": "node scripts/dev.mjs --lan",
         "dev:web": "node scripts/serve.mjs",
-        "dev:api": "npm --prefix worker run dev"
+        "dev:api": "npm --prefix worker run dev",
+        "deploy:web": "npm --prefix worker exec -- wrangler deploy --config wrangler.toml"
     }
 }
