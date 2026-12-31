@@ -1,7 +1,6 @@
-static page (es modules, no build) / host on vercel
+Cloudflare Workers static assets and ES modules. No build step.
 
-- student: https://songs.thatako.net
-- pr: https://songs.thatako.net/pr
-- \*404
+- [Student requests](https://songs.tp.aitji.xyz/)
+- [Admin controls](https://songs.tp.aitji.xyz/pr)
 
-local: `npm run dev` (root) / deploy with `vercel --prod`
+Run `npm run dev` from the repository root. Deploy with `npm run deploy:web`.

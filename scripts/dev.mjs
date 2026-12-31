@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from "node:child_process"
-import { copyFileSync, existsSync } from "node:fs"
+import { existsSync, writeFileSync } from "node:fs"
+import { randomUUID } from "node:crypto"
 
 const lan = process.argv.includes("--lan")
 const run = (cmd, opts = {}) => spawn(cmd, { stdio: "inherit", shell: true, ...opts })
@@ -10,8 +11,9 @@ if (!existsSync("worker/node_modules")) {
 }
 
 if (!existsSync("worker/.dev.vars")) {
-    copyFileSync("worker/.dev.vars.example", "worker/.dev.vars")
-    console.log("created worker/.dev.vars (admin password = dev)")
+    const vars = ["DEV=1", "ADMIN_PASSWORD=" + randomUUID(), "SESSION_SECRET=" + randomUUID()]
+    writeFileSync("worker/.dev.vars", vars.join("\n") + "\n", { flag: "wx", mode: 0o600 })
+    console.log("created worker/.dev.vars with a local admin password")
 }
 
 if (!existsSync("worker/.wrangler/state")) {
