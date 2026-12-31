@@ -18,7 +18,8 @@ interface CookieOpts {
 
 export const serializeCookie = (name: string, value: string, opts: CookieOpts = {}): string => {
     const parts = [`${name}=${encodeURIComponent(value)}`, "Path=/", "HttpOnly"]
-    parts.push(...(opts.dev ? ["SameSite=Lax"] : ["Secure", "SameSite=None"]))
+    parts.push("SameSite=Lax")
+    if (!opts.dev) parts.push("Secure")
     if (opts.clear) parts.push("Max-Age=0")
     else if (opts.maxAgeSeconds) parts.push(`Max-Age=${opts.maxAgeSeconds}`)
     return parts.join("; ")

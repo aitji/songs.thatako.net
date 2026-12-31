@@ -1,6 +1,8 @@
 name = "morning-song-queue-api"
 main = "src/index.ts"
 compatibility_date = "2024-09-23"
+workers_dev = false
+preview_urls = false
 
 [[d1_databases]]
 binding = "DB"
@@ -26,4 +28,4 @@ local_protocol = "http"
 
 # secrets (wrangler secret put): ADMIN_PASSWORD, SESSION_SECRET, TURNSTILE_SECRET
 [vars]
-ALLOWED_ORIGIN = "https://songs.thatako.net"
+ALLOWED_ORIGIN = "https://songs.tp.aitji.xyz,https://songs.thatako.net"

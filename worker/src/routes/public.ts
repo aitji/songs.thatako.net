@@ -57,7 +57,7 @@ const createRequest: Handler = async (c) => {
     if (!ytID) return c.fail("invalid_youtube_url")
 
     // captcha
-    const capErr = captchaError(await checkTurnstile(env, b.turnstileToken, c.ip, "request"))
+    const capErr = captchaError(await checkTurnstile(env, b.turnstileToken, c.ip, "request", c.origin))
     if (capErr) return c.fail(capErr, 403)
 
     // session window

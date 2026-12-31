@@ -34,7 +34,7 @@ const login: Handler = async (c) => {
     if (!(await canLogin(c.env.DB, c.ip))) return c.fail("too_many_attempts", 429)
 
     const b = await c.body()
-    const capErr = captchaError(await checkTurnstile(c.env, b.turnstileToken, c.ip, "login"))
+    const capErr = captchaError(await checkTurnstile(c.env, b.turnstileToken, c.ip, "login", c.origin))
     if (capErr) return c.fail(capErr, 403)
 
     const password = isStr(b.password) ? b.password.slice(0, 256) : ""
