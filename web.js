@@ -8,6 +8,11 @@ export default {
 
         // Forward the original request and SSE response without buffering.
         if (url.pathname.startsWith("/api/")) return env.API.fetch(request)
+        // With html_handling = none, / is not an implicit index document.
+        if (url.pathname === "/") {
+            url.pathname = "/index.html"
+            return env.ASSETS.fetch(new Request(url, request))
+        }
         return env.ASSETS.fetch(request)
     },
 }

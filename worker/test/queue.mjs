@@ -43,6 +43,11 @@ test("web binding, student requests, admin controls and live updates", { timeout
         {
             name: "web", modules: true, script: await readFile("../web.js", "utf8"),
             serviceBindings: { API: "api" }, outboundService: external,
+            assets: {
+                directory: "../public", workerName: "web", binding: "ASSETS",
+                routerConfig: { invoke_user_worker_ahead_of_assets: true, has_user_worker: true },
+                assetConfig: { html_handling: "none", not_found_handling: "404-page" },
+            },
         },
         {
             name: "api", modules: true, script: api.outputFiles[0].text, compatibilityDate: "2024-09-23",
@@ -64,6 +69,9 @@ test("web binding, student requests, admin controls and live updates", { timeout
     const redirect = await mf.dispatchFetch(previous + "/pr?tab=a", { redirect: "manual" })
     assert.equal(redirect.status, 302)
     assert.equal(redirect.headers.get("Location"), origin + "/pr?tab=a")
+    assert.ok((await (await mf.dispatchFetch(origin + "/")).text()).includes(origin + "/"))
+    assert.match(await (await mf.dispatchFetch(origin + "/PR")).text(), /login-form/)
+    assert.equal((await mf.dispatchFetch(origin + "/missing-page")).status, 404)
     assert.equal((await request("health")).status, 200)
     assert.equal((await mf.dispatchFetch("https://api.songs.thatako.net/api/health")).status, 403)
     assert.equal((await request("state", { Origin: previous })).status, 403)
