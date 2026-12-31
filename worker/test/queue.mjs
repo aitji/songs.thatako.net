@@ -66,9 +66,17 @@ test("web binding, student requests, admin controls and live updates", { timeout
     })
     const post = (path, body, headers) => request(path, { Origin: origin, "Content-Type": "application/json", ...headers }, body)
 
-    const redirect = await mf.dispatchFetch(previous + "/pr?tab=a", { redirect: "manual" })
-    assert.equal(redirect.status, 302)
-    assert.equal(redirect.headers.get("Location"), origin + "/pr?tab=a")
+    for (const path of [previous + "/pr", previous + "/pr/", previous + "/admin", origin + "/admin/", origin + "/PR/"]) {
+        for (const method of ["GET", "HEAD"]) {
+            const redirect = await mf.dispatchFetch(path + "?tab=a", { method, redirect: "manual" })
+            assert.equal(redirect.status, 301)
+            assert.equal(redirect.headers.get("Location"), origin + "/pr?tab=a")
+        }
+    }
+    for (const path of ["/api", "/api/health", "/api/events"]) {
+        assert.equal((await mf.dispatchFetch(previous + path, { redirect: "manual" })).status, 410)
+    }
+    assert.equal((await mf.dispatchFetch(previous + "/pr", { method: "POST", redirect: "manual" })).status, 410)
     assert.ok((await (await mf.dispatchFetch(origin + "/")).text()).includes(origin + "/"))
     assert.match(await (await mf.dispatchFetch(origin + "/PR")).text(), /login-form/)
     assert.equal((await mf.dispatchFetch(origin + "/missing-page")).status, 404)

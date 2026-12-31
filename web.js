@@ -1,10 +1,13 @@
 export default {
     fetch(request, env) {
         const url = new URL(request.url)
+        const pageRead = request.method === "GET" || request.method === "HEAD"
+        const adminAlias = /^\/(?:pr\/|admin\/?)$/i.test(url.pathname)
         if (url.hostname === "songs.thatako.net") {
-            if (request.method !== "GET" && request.method !== "HEAD") return new Response("Gone", { status: 410 })
-            return Response.redirect("https://songs.tp.aitji.xyz" + url.pathname + url.search, 302)
+            if (!pageRead || /^\/api(?:\/|$)/i.test(url.pathname)) return new Response("Gone", { status: 410 })
+            return Response.redirect("https://songs.tp.aitji.xyz" + (adminAlias ? "/pr" : url.pathname) + url.search, 301)
         }
+        if (pageRead && adminAlias) return Response.redirect(url.origin + "/pr" + url.search, 301)
 
         // Forward the original request and SSE response without buffering.
         if (url.pathname.startsWith("/api/")) return env.API.fetch(request)
