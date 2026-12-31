@@ -3,7 +3,7 @@ export const IS_LOCAL = LOCAL_HOST_RE.test(location.hostname)
 
 export const API_BASE = IS_LOCAL
     ? `http://${location.hostname}:8787`
-    : "https://api.songs.thatako.net"
+    : ""
 
 export const TURNSTILE_SITEKEY = IS_LOCAL
     ? "1x00000000000000000000AA"
