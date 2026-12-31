@@ -12,11 +12,8 @@ export default {
     async fetch(req: Request, env: Env): Promise<Response> {
         const c = makeCtx(req, env)
 
-        // During cutover only the previous frontend may call the old API host.
-        const legacy = c.url.origin === "https://api.songs.thatako.net" && c.origin === "https://songs.thatako.net"
-        if (!c.dev && !legacy && (c.url.origin !== "https://songs.tp.aitji.xyz" || (c.origin && c.origin !== c.url.origin))) {
-            return c.fail("forbidden_origin", 403)
-        }
+        // The service binding preserves the web URL. Reject direct API hosts.
+        if (!c.dev && c.url.origin !== env.ALLOWED_ORIGIN) return c.fail("forbidden_origin", 403)
         if (!c.origin && (req.headers.has("Origin") || req.method === "POST")) return c.fail("forbidden_origin", 403)
 
         // preflight

@@ -7,15 +7,10 @@ const isLocalOrigin = (origin: string): boolean => {
     catch { return false }
 }
 
-const listOrigins = (env: Env): string[] =>(env.ALLOWED_ORIGIN ?? "")
-    .split(",")
-    .map((s) => s.trim().replace(/\/$/, ""))
-    .filter(Boolean)
-
 export const allowedOrigin = (req: Request, env: Env): string | undefined => {
     const origin = req.headers.get("Origin")
     if (!origin) return undefined
-    if (listOrigins(env).includes(origin)) return origin
+    if (origin === env.ALLOWED_ORIGIN) return origin
     if (isDev(env) && isLocalOrigin(origin)) return origin
     return undefined
 }

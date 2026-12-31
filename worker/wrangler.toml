@@ -17,10 +17,6 @@ class_name = "MorningRoom"
 tag = "v1"
 new_sqlite_classes = ["MorningRoom"]
 
-[[routes]]
-pattern = "api.songs.thatako.net"
-custom_domain = true
-
 # local `wrangler dev` -> http://localhost:8787
 [dev]
 port = 8787
@@ -28,4 +24,4 @@ local_protocol = "http"
 
 # secrets (wrangler secret put): ADMIN_PASSWORD, SESSION_SECRET, TURNSTILE_SECRET
 [vars]
-ALLOWED_ORIGIN = "https://songs.tp.aitji.xyz,https://songs.thatako.net"
+ALLOWED_ORIGIN = "https://songs.tp.aitji.xyz"
