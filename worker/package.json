@@ -6,6 +6,7 @@
         "dev": "wrangler dev",
         "dev:lan": "wrangler dev --ip 0.0.0.0",
         "deploy": "wrangler deploy",
+        "test": "node --test test/queue.mjs",
         "db:create": "wrangler d1 create morning-song-queue",
         "db:local": "wrangler d1 execute morning-song-queue --local --file=./schema.sql",
         "db:migrate": "wrangler d1 execute morning-song-queue --local --file=./schema.sql",
@@ -15,6 +16,8 @@
     },
     "devDependencies": {
         "@cloudflare/workers-types": "^4.20260702.1",
+        "esbuild": "0.17.19",
+        "miniflare": "3.20250718.3",
         "typescript": "^5.9.3",
         "wrangler": "^3.114.17"
     },
